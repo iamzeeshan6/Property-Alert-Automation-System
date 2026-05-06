@@ -1,0 +1,260 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        1264
+      ],
+      "id": "dd20a276-1728-42fb-b857-c264a20f980d"
+    },
+    {
+      "parameters": {
+        "functionCode": "// Get ALL leads and pick LAST one (latest entry)\nconst leads = $items(\"Get Leads\");\nconst properties = $items(\"Get Properties\");\n\nconst latestLead = leads[leads.length - 1].json;\n\n// helpers\nconst normalize = (v) => (v || \"\").toString().toLowerCase().trim();\n\nconst convertToKanal = (value, unit) => {\n  value = Number(String(value).replace(/[^\\d]/g, \"\"));\n  unit = normalize(unit);\n\n  if (!unit) return value;\n  if (unit.includes(\"kanal\")) return value;\n  if (unit.includes(\"marla\")) return value / 20;\n  if (unit.includes(\"sq\")) return value / 5445;\n\n  return value;\n};\n\nconst leadArea = convertToKanal(latestLead.area, latestLead.area_unit);\nconst leadLocation = normalize(latestLead.location);\nconst leadType = normalize(latestLead.type);\nconst leadBudget = Number(latestLead.budget);\n\nconst matches = [];\n\nfor (const item of properties) {\n  const property = item.json;\n\n  const propertyLocation = normalize(property.location);\n  const propertyType = normalize(property.type);\n  const propertyPrice = Number(property.price);\n\n  const propertyArea = convertToKanal(\n    property.area || property[\"area \"] || property[\"area\"],\n    property.unit\n  );\n\n  const locationMatch = propertyLocation.includes(leadLocation);\n  const typeMatch = propertyType === leadType;\n  const areaMatch = propertyArea >= leadArea;\n  const budgetMatch = propertyPrice <= leadBudget;\n\n  if (locationMatch && typeMatch && areaMatch && budgetMatch) {\n    matches.push(property);\n  }\n}\n\n// ALWAYS return something\nreturn [\n  {\n    json: {\n      lead: latestLead,\n      matched: matches.length > 0,\n      matchCount: matches.length,\n      matches: matches,\n      message:\n        matches.length > 0\n          ? \"Properties found\"\n          : \"No matching property found\"\n    }\n  }\n];"
+      },
+      "name": "Smart Match Logic",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        752,
+        1232
+      ],
+      "id": "09901422-e69f-417b-8af6-fc9ea8a9af68",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "from": "=+14142402479",
+        "to": "=+923109509806",
+        "message": "🏠 New property found! Check your email for details.",
+        "options": {}
+      },
+      "name": "Send SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        1520
+      ],
+      "id": "eaa106dd-eb5f-4e47-9bd8-950f6bbd1a17",
+      "credentials": {
+        "twilioApi": {
+          "id": "Zk7aDfHLHrsi1iMd",
+          "name": "Twilio account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Hnz7pLJykiZlRoVYycS0dJFTSlh-Nk8fcjH5nvyiIXA",
+          "mode": "list",
+          "cachedResultName": "Properties",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Hnz7pLJykiZlRoVYycS0dJFTSlh-Nk8fcjH5nvyiIXA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Hnz7pLJykiZlRoVYycS0dJFTSlh-Nk8fcjH5nvyiIXA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "name": "Get Properties",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        544,
+        1232
+      ],
+      "id": "7b07a87b-2dad-467a-a4de-3e0b57a042fe",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "p5bbUgCmncwupeyz",
+          "name": "Google Sheets account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1DA7Le34-uhEST1q5f8mwrBMRxaQrN4WxDQvfBJ7WJ_s",
+          "mode": "list",
+          "cachedResultName": "RealEstate-Alert (Responses)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DA7Le34-uhEST1q5f8mwrBMRxaQrN4WxDQvfBJ7WJ_s/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 83226430,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DA7Le34-uhEST1q5f8mwrBMRxaQrN4WxDQvfBJ7WJ_s/edit#gid=83226430"
+        },
+        "options": {}
+      },
+      "name": "Get Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        272,
+        1232
+      ],
+      "id": "1f230621-1442-458d-b2a0-811c62c4dc44",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "p5bbUgCmncwupeyz",
+          "name": "Google Sheets account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.instantly.ai/api/v2/leads",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"Authorization\": \"Bearer OTA2ZDc3MmEtNjlmNS00MDUyLTljYzUtNGM1MjQ5ODE4MDFlOlVneG1rTUtHR2V2cg==\",\n  \"Content-Type\": \"application/json\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"email\": \"{{ $json.lead.email }}\",\n  \"first_name\": \"Lead\",\n  \"last_name\": \"\",\n  \"campaign_id\": \"5d825670-efdb-4a3f-9965-2b0bffbcc5f6\",\n  \"custom_variables\": {\n    \"phone\": \"{{ $json.lead.phone }}\",\n    \"location\": \"{{ $json.lead.location }}\",\n    \"budget\": \"{{ $json.lead.budget }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1296,
+        1200
+      ],
+      "id": "e0dd58d8-fa24-4c8b-aa27-f2839c7cf80c",
+      "name": "HTTP Request",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Allow flow ONLY if match exists\nif (!$json.matched) {\n  return []; // stop further nodes\n}\n\n// remove duplicates by email\nconst seen = new Set();\n\nreturn items.filter(item => {\n  const email = item.json.lead?.email;\n\n  if (!email) return false;\n  if (seen.has(email)) return false;\n\n  seen.add(email);\n  return true;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        1216
+      ],
+      "id": "93ccdca8-a107-48d8-a057-5712d1a32a9c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "fromEmail": "khawajahamza566@gmail.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Property Match Found !",
+        "html": "=<div style=\"font-family: Arial, sans-serif; background-color:#f4f6f8; padding:20px;\">\n  <div style=\"max-width:600px; margin:auto; background:#ffffff; border-radius:10px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,0.1);\">\n\n    <!-- Header -->\n    <div style=\"background:#0f172a; color:#ffffff; padding:20px; text-align:center;\">\n      <h2 style=\"margin:0;\">🏠 Property Match Found!</h2>\n      <p style=\"margin:5px 0 0;\">Great news! We found something for you</p>\n    </div>\n\n    <!-- Body -->\n    <div style=\"padding:20px;\">\n      <p style=\"font-size:16px;\">Hello,</p>\n\n      <p style=\"font-size:15px; color:#333;\">\n        🎉 <strong>Exciting Update!</strong>\n        We have found a property that matches your requirements.\n      </p>\n\n      <!-- Lead Requirements -->\n      <div style=\"background:#f1f5f9; padding:15px; border-radius:8px; margin:20px 0;\">\n        <h3 style=\"margin-top:0;\">📌 Your Requirements</h3>\n\n        <p><strong>Location:</strong> {{$('Smart Match Logic').item.json.lead.location|| \"N/A\"}}</p>\n        <p><strong>Budget:</strong> {{$('Smart Match Logic').item.json.lead.budget || \"N/A\"}}</p>\n        <p><strong>Type:</strong> {{ $('Smart Match Logic').item.json.lead.type|| \"N/A\"}}</p>\n        <p><strong>Area:</strong> {{$('Smart Match Logic').item.json.lead.area|| \"N/A\"}} {{$('Smart Match Logic').item.json.lead.area_unit|| \"\"}}</p>\n      </div>\n\n      <!-- Matched Property -->\n      <div style=\"border:1px solid #e2e8f0; padding:15px; border-radius:8px;\">\n        <h3 style=\"margin-top:0;\">🏡 Matched Property Details</h3>\n\n        <p><strong>Location:</strong> {{ $('Smart Match Logic').item.json.lead.location|| \"N/A\"}}</p>\n        <p><strong>Type:</strong> {{$('Smart Match Logic').item.json.lead.type|| \"N/A\"}}</p>\n        <p><strong>Price:</strong> {{ $('Smart Match Logic').item.json.matches[0].price|| \"N/A\"}}</p>\n        <p><strong>Area:</strong> {{ $('Smart Match Logic').item.json.matches[0]['area ']|| \"N/A\"}} {{$('Smart Match Logic').item.json.matches[0].unit|| \"\"}}</p>\n      </div>\n\n      <p style=\"margin-top:20px; font-size:14px; color:#555;\">\n        If you're interested, feel free to reply to this email.\n      </p>\n\n      <!-- CTA -->\n      <div style=\"text-align:center; margin:25px 0;\">\n        <a href=\"#\" style=\"background:#2563eb; color:white; padding:12px 20px; border-radius:6px; text-decoration:none; font-weight:bold;\">\n          View More Details\n        </a>\n      </div>\n\n      <p style=\"font-size:13px; color:#888;\">\n        Thank you for trusting us.\n      </p>\n    </div>\n\n    <!-- Footer -->\n    <div style=\"background:#f1f5f9; text-align:center; padding:10px; font-size:12px; color:#555;\">\n      © 2026 Real Estate Automation System\n    </div>\n\n  </div>\n</div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1488,
+        1232
+      ],
+      "id": "15fd461d-e9c0-484d-a080-bd82f134cec6",
+      "name": "Send an Email",
+      "webhookId": "09271072-9b50-40b6-89b7-75cf84c733c2",
+      "credentials": {
+        "smtp": {
+          "id": "0NIpC8ghzpT5BN7o",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Smart Match Logic": {
+      "main": [
+        [
+          {
+            "node": "Send SMS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send SMS": {
+      "main": [
+        []
+      ]
+    },
+    "Get Properties": {
+      "main": [
+        [
+          {
+            "node": "Smart Match Logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Leads": {
+      "main": [
+        [
+          {
+            "node": "Get Properties",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6fe168f033e50cdabc808c7e9fbf0b9484d1749300fad4a5137cfae038345ed5"
+  }
+}
